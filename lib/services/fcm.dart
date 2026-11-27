@@ -2,6 +2,7 @@ import 'dart:convert';
 
 // chatview imported as alias below; avoid duplicate unaliased import
 import 'package:chitchat/components/friendcircle.dart';
+import 'package:chitchat/components/in_app_notification.dart';
 import 'package:chitchat/main.dart';
 import 'package:chitchat/screens/chat.dart';
 import 'package:chitchat/screens/personal_chat_screen.dart';
@@ -238,7 +239,7 @@ class FCMHandler {
 
   static const AndroidNotificationChannel _foregroundChannel =
       AndroidNotificationChannel(
-    'chitchat_foreground_channel',
+    'high_importance_channel',
     'ChitChat Notifications',
     description: 'Notifications displayed when app is in foreground',
     importance: Importance.high,
@@ -268,6 +269,22 @@ class FCMHandler {
     );
   }
 
+  /// Track active chat screens to avoid showing duplicate / disruptive notifications
+  static bool isCampusChatActive = false;
+  static bool isPersonalChatActive = false;
+  static String? activePersonalChatPairKey;
+
+  /// Sets whether CampusChatScreen is currently open and active
+  static void setCampusChatActive(bool active) {
+    isCampusChatActive = active;
+  }
+
+  /// Sets whether PersonalChatScreen is currently open and active
+  static void setPersonalChatActive(bool active, {String? pairKey}) {
+    isPersonalChatActive = active;
+    activePersonalChatPairKey = active ? pairKey : null;
+  }
+
   /// Checks whether an incoming push notification should show a local notification in foreground.
   static bool shouldShowForegroundNotification({
     String? title,
@@ -280,14 +297,69 @@ class FCMHandler {
     if (effectiveTitle == null || effectiveTitle.trim().isEmpty) {
       return false;
     }
-    if (message?.data["type"] == "campus_chat") {
+
+    final notifType = (data?['type'] ?? message?.data['type'])?.toString();
+    final lowerTitle = effectiveTitle.trim().toLowerCase();
+
+    final isCampusMsg = notifType == 'campus_chat' ||
+        notifType == 'campus' ||
+        lowerTitle.contains('campus');
+
+    // 1. Do not show campus message if user is currently on the Campus Chat screen
+    if (isCampusMsg && isCampusChatActive) {
+      print('ℹ️ Suppressing notification: user is in Campus Chat screen');
+      return false;
+    }
+
+    final incomingPairKey =
+        (data?['pairKey'] ?? message?.data['pairKey'])?.toString();
+    final isPersonalMsg = data?['route'] == '/personal-chat' ||
+        incomingPairKey != null ||
+        notifType == 'personal_chat' ||
+        notifType == 'personal' ||
+        lowerTitle.contains('personal message');
+
+    // 2. Do not show personal chat message if user is currently on the Personal Chat screen
+    if (isPersonalMsg && isPersonalChatActive) {
+      print('ℹ️ Suppressing notification: user is in Personal Chat screen');
+      return false;
+    }
+
+    if (isCampusMsg) {
       return true;
     }
 
-    final trimmedLower = effectiveTitle.trim().toLowerCase();
     return allowedForegroundNotificationTitles.any(
-      (allowed) => allowed.trim().toLowerCase() == trimmedLower,
+      (allowed) => allowed.trim().toLowerCase() == lowerTitle,
     );
+  }
+
+  /// Navigates to the appropriate screen from a notification data payload
+  static void navigateFromPayload(Map<String, dynamic> data) {
+    try {
+      if (data['route'] == '/personal-chat' || data['pairKey'] != null) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (context) => PersonalChatScreen(
+              pairKey: data['pairKey'] ?? '',
+              otherUserId: data['senderId'] ?? '',
+              otherUserName: data['senderName'] ?? data['title'] ?? 'User',
+              otherUserPic: data['senderPic'],
+            ),
+          ),
+        );
+        return;
+      }
+
+      // Standard chat route
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (context) => ChatScreen(data: data),
+        ),
+      );
+    } catch (e) {
+      print('Navigation from notification payload failed: $e');
+    }
   }
 
   /// Stores notification data when the app is opened from a terminated/background
@@ -387,25 +459,7 @@ class FCMHandler {
               return;
             }
 
-            // Route to PersonalChatScreen if it's a personal chat / tag reply
-            if (data['route'] == '/personal-chat' || data['pairKey'] != null) {
-              navigatorKey.currentState?.push(
-                MaterialPageRoute(
-                  builder: (context) => PersonalChatScreen(
-                    pairKey: data['pairKey'] ?? '',
-                    otherUserId: data['senderId'] ?? '',
-                    otherUserName:
-                        data['senderName'] ?? data['title'] ?? 'User',
-                    otherUserPic: data['senderPic'],
-                  ),
-                ),
-              );
-              return;
-            }
-
-            // Standard notification tap — open chat with payload so ChatScreen can act
-            navigatorKey.currentState?.push(MaterialPageRoute(
-                builder: (context) => ChatScreen(data: data)));
+            navigateFromPayload(data);
           }
         } catch (e) {
           print('Notification tap handler error: $e');
@@ -613,6 +667,19 @@ class FCMHandler {
           );
           print(
               '🔔 Local notification shown in foreground for: "$effectiveTitle"');
+
+          // Also display in-app notification banner
+          InAppNotification.show(
+            title: effectiveTitle ?? 'ChitChat',
+            body: effectiveBody,
+            avatarUrl:
+                (data['senderPic'] ?? data['avatarUrl'] ?? data['senderAvatar'])
+                    ?.toString(),
+            data: payloadMap,
+            onTap: () {
+              FCMHandler.navigateFromPayload(payloadMap);
+            },
+          );
         } else {
           print(
               'ℹ️ Foreground notification suppressed for: "$effectiveTitle" (title not in allowed filter)');

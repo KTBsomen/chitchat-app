@@ -102,7 +102,8 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
 
     final initialActiveTag = _nearbyService.myActiveTagNotifier.value;
     if (initialActiveTag != null) {
-      updateTextController.text = (initialActiveTag['message'] ?? '').toString();
+      updateTextController.text =
+          (initialActiveTag['message'] ?? '').toString();
       selectedUpdateTag = updateTextController.text;
     }
 
@@ -291,8 +292,7 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF00FF9D)
                                             .withOpacity(0.15),
-                                        borderRadius:
-                                            BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
                                         remainingText,
@@ -321,8 +321,8 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: const Color(0xFFFF5252),
                                     side: BorderSide(
-                                      color:
-                                          const Color(0xFFFF5252).withOpacity(0.5),
+                                      color: const Color(0xFFFF5252)
+                                          .withOpacity(0.5),
                                     ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
@@ -645,7 +645,8 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                           const SizedBox(width: 8),
                           GestureDetector(
                             onTap: () {
-                              setModalState(() => activeInputSection = 'update');
+                              setModalState(
+                                  () => activeInputSection = 'update');
                             },
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -810,7 +811,6 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                       tagType: selectedUpdateTag.isNotEmpty
                                           ? 'preset'
                                           : 'custom',
-                                      ttlSeconds: 1800,
                                     );
 
                                     if (res['success'] == true &&
@@ -823,8 +823,7 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                   Navigator.pop(ctx);
 
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context)
-                                        .showSnackBar(
+                                    ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
                                           updateMsg.isNotEmpty
@@ -1118,8 +1117,9 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                         details?['college'] ??
                         details?['school'];
                     final bool isActive = user.isRecentlyActive;
-                    final Color itemColor =
-                        isActive ? const Color(0xFF00FF9D) : Colors.grey.shade500;
+                    final Color itemColor = isActive
+                        ? const Color(0xFF00FF9D)
+                        : Colors.grey.shade500;
 
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(
@@ -1656,302 +1656,315 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                   // Solar System Orbit Canvas & Planet Nodes (rendered first)
                   Positioned.fill(
                     child: ValueListenableBuilder<Map<String, NearbyUserFound>>(
-                valueListenable: _nearbyService.usersFoundNotifier,
-                builder: (context, usersMap, _) {
-                  final usersList = usersMap.values.toList();
-                  // Sort by estimated distance
-                  usersList.sort(
-                      (a, b) => a.distanceMeters.compareTo(b.distanceMeters));
+                      valueListenable: _nearbyService.usersFoundNotifier,
+                      builder: (context, usersMap, _) {
+                        final usersList = usersMap.values.toList();
+                        // Sort by estimated distance
+                        usersList.sort((a, b) =>
+                            a.distanceMeters.compareTo(b.distanceMeters));
 
-                  // When more than 15 profiles are detected, display at most 15 on radar
-                  const int maxRadarPlanets = 15;
-                  final displayedUsers = usersList.length > maxRadarPlanets
-                      ? usersList.take(maxRadarPlanets).toList()
-                      : usersList;
-                  final extraUsersCount = usersList.length > maxRadarPlanets
-                      ? usersList.length - maxRadarPlanets
-                      : 0;
+                        // When more than 15 profiles are detected, display at most 15 on radar
+                        const int maxRadarPlanets = 15;
+                        final displayedUsers =
+                            usersList.length > maxRadarPlanets
+                                ? usersList.take(maxRadarPlanets).toList()
+                                : usersList;
+                        final extraUsersCount =
+                            usersList.length > maxRadarPlanets
+                                ? usersList.length - maxRadarPlanets
+                                : 0;
 
-                  // Assign users to orbits
-                  final orbitUsers = _groupUsersIntoOrbits(displayedUsers);
+                        // Assign users to orbits
+                        final orbitUsers =
+                            _groupUsersIntoOrbits(displayedUsers);
 
-                  return Stack(
-                    children: [
-                      // Animated Orbit Web Canvas
-                      AnimatedBuilder(
-                        animation: _radarAnimController,
-                        builder: (context, child) {
-                          return CustomPaint(
-                            size: Size(
-                                constraints.maxWidth, constraints.maxHeight),
-                            painter: OrbitWebPainter(
-                              radarProgress: _radarAnimController.value,
-                              orbitRatios: orbitRatios,
-                              baseRadiusX: baseRadiusX,
-                              baseRadiusY: baseRadiusY,
-                            ),
-                          );
-                        },
-                      ),
-
-                      // Center: "The Sun" (Current User Profile)
-                      Positioned(
-                        left: center.dx - 36,
-                        top: center.dy - 36,
-                        child: _buildCenterSunAvatar(myProfilePic),
-                      ),
-
-                      // Planet Nodes with invisible bounding box collision prevention
-                      ...(() {
-                        final placedNodes = _calculateNonOverlappingPositions(
-                          displayedUsers: displayedUsers,
-                          orbitUsers: orbitUsers,
-                          center: center,
-                          containerSize:
-                              Size(constraints.maxWidth, constraints.maxHeight),
-                          baseRadiusX: baseRadiusX,
-                          baseRadiusY: baseRadiusY,
-                          orbitRatios: orbitRatios,
-                        );
-
-                        return placedNodes.map((placed) {
-                          return Positioned(
-                            left: placed.position.dx - (kNodeBoxWidth / 2),
-                            top: placed.position.dy - (kNodeBoxHeight / 2),
-                            child: SizedBox(
-                              width: kNodeBoxWidth,
-                              height: kNodeBoxHeight,
-                              child: Center(
-                                child: _buildPlanetNode(placed.user),
-                              ),
-                            ),
-                          );
-                        });
-                      })(),
-
-                      // "View N+ more" bottom button when more than 15 users found
-                      if (extraUsersCount > 0)
-                        Positioned(
-                          bottom: 24,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: Material(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(24),
-                              child: InkWell(
-                                onTap: () =>
-                                    _openAllNearbyUsersBottomSheet(usersList),
-                                borderRadius: BorderRadius.circular(24),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 18, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF0D0D28)
-                                        .withOpacity(0.92),
-                                    borderRadius: BorderRadius.circular(24),
-                                    border: Border.all(
-                                      color: const Color(0xFF00FF9D)
-                                          .withOpacity(0.65),
-                                      width: 1.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF00FF9D)
-                                            .withOpacity(0.25),
-                                        blurRadius: 14,
-                                        spreadRadius: 1,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
+                        return Stack(
+                          children: [
+                            // Animated Orbit Web Canvas
+                            AnimatedBuilder(
+                              animation: _radarAnimController,
+                              builder: (context, child) {
+                                return CustomPaint(
+                                  size: Size(constraints.maxWidth,
+                                      constraints.maxHeight),
+                                  painter: OrbitWebPainter(
+                                    radarProgress: _radarAnimController.value,
+                                    orbitRatios: orbitRatios,
+                                    baseRadiusX: baseRadiusX,
+                                    baseRadiusY: baseRadiusY,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.people_alt_rounded,
-                                        color: Color(0xFF00FF9D),
-                                        size: 18,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        "View $extraUsersCount+ more",
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: 'Poppins',
+                                );
+                              },
+                            ),
+
+                            // Center: "The Sun" (Current User Profile)
+                            Positioned(
+                              left: center.dx - 36,
+                              top: center.dy - 36,
+                              child: _buildCenterSunAvatar(myProfilePic),
+                            ),
+
+                            // Planet Nodes with invisible bounding box collision prevention
+                            ...(() {
+                              final placedNodes =
+                                  _calculateNonOverlappingPositions(
+                                displayedUsers: displayedUsers,
+                                orbitUsers: orbitUsers,
+                                center: center,
+                                containerSize: Size(constraints.maxWidth,
+                                    constraints.maxHeight),
+                                baseRadiusX: baseRadiusX,
+                                baseRadiusY: baseRadiusY,
+                                orbitRatios: orbitRatios,
+                              );
+
+                              return placedNodes.map((placed) {
+                                return Positioned(
+                                  left:
+                                      placed.position.dx - (kNodeBoxWidth / 2),
+                                  top:
+                                      placed.position.dy - (kNodeBoxHeight / 2),
+                                  child: SizedBox(
+                                    width: kNodeBoxWidth,
+                                    height: kNodeBoxHeight,
+                                    child: Center(
+                                      child: _buildPlanetNode(placed.user),
+                                    ),
+                                  ),
+                                );
+                              });
+                            })(),
+
+                            // "View N+ more" bottom button when more than 15 users found
+                            if (extraUsersCount > 0)
+                              Positioned(
+                                bottom: 24,
+                                left: 0,
+                                right: 0,
+                                child: Center(
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: InkWell(
+                                      onTap: () =>
+                                          _openAllNearbyUsersBottomSheet(
+                                              usersList),
+                                      borderRadius: BorderRadius.circular(24),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 18, vertical: 10),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF0D0D28)
+                                              .withOpacity(0.92),
+                                          borderRadius:
+                                              BorderRadius.circular(24),
+                                          border: Border.all(
+                                            color: const Color(0xFF00FF9D)
+                                                .withOpacity(0.65),
+                                            width: 1.5,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF00FF9D)
+                                                  .withOpacity(0.25),
+                                              blurRadius: 14,
+                                              spreadRadius: 1,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.people_alt_rounded,
+                                              color: Color(0xFF00FF9D),
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              "View $extraUsersCount+ more",
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                fontFamily: 'Poppins',
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            const Icon(
+                                              Icons.keyboard_arrow_up_rounded,
+                                              color: Color(0xFF00FF9D),
+                                              size: 20,
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
-                                      const Icon(
-                                        Icons.keyboard_arrow_up_rounded,
-                                        color: Color(0xFF00FF9D),
-                                        size: 20,
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ),
 
-                      // Empty state hint if no devices found yet
-                      if (usersList.isEmpty)
-                        Positioned(
-                          bottom: 24,
-                          left: 20,
-                          right: 20,
-                          child: Center(
-                            child: Container(
+                            // Empty state hint if no devices found yet
+                            if (usersList.isEmpty)
+                              Positioned(
+                                bottom: 24,
+                                left: 20,
+                                right: 20,
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.55),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: Colors.white12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: const [
+                                        SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                    Color(0xFF00FF9D)),
+                                          ),
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text(
+                                          "Scanning for nearby beacons...",
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                            fontFamily: 'Poppins',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+
+                  // Top Toolbar: Status & Watchlist Heart Icon Button (rendered on top so taps always work)
+                  Positioned(
+                    top: 8,
+                    left: 16,
+                    right: 16,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Active Broadcasting Indicator
+                        ValueListenableBuilder<bool>(
+                          valueListenable:
+                              _nearbyService.isBroadcastingNotifier,
+                          builder: (context, isBroadcasting, _) {
+                            return Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
+                                  horizontal: 12, vertical: 6),
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.55),
+                                color:
+                                    const Color(0xFF0A0A26).withOpacity(0.85),
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: Colors.white12),
+                                border: Border.all(
+                                  color: isBroadcasting
+                                      ? const Color(0xFF00FF9D).withOpacity(0.4)
+                                      : Colors.white12,
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
-                                children: const [
-                                  SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          Color(0xFF00FF9D)),
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isBroadcasting
+                                          ? const Color(0xFF00FF9D)
+                                          : Colors.grey,
+                                      boxShadow: isBroadcasting
+                                          ? [
+                                              const BoxShadow(
+                                                color: Color(0xFF00FF9D),
+                                                blurRadius: 6,
+                                                spreadRadius: 1,
+                                              ),
+                                            ]
+                                          : null,
                                     ),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    "Scanning for nearby beacons...",
-                                    style: TextStyle(
+                                    isBroadcasting
+                                        ? "Broadcasting Active"
+                                        : "Nearby Scanning",
+                                    style: const TextStyle(
                                       color: Colors.white70,
                                       fontSize: 12,
+                                      fontWeight: FontWeight.w500,
                                       fontFamily: 'Poppins',
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
-                    ],
-                  );
-                },
-              ),
-            ),
 
-        // Top Toolbar: Status & Watchlist Heart Icon Button (rendered on top so taps always work)
-        Positioned(
-          top: 8,
-          left: 16,
-          right: 16,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Active Broadcasting Indicator
-              ValueListenableBuilder<bool>(
-                valueListenable: _nearbyService.isBroadcastingNotifier,
-                builder: (context, isBroadcasting, _) {
-                  return Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A0A26).withOpacity(0.85),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isBroadcasting
-                            ? const Color(0xFF00FF9D).withOpacity(0.4)
-                            : Colors.white12,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isBroadcasting
-                                ? const Color(0xFF00FF9D)
-                                : Colors.grey,
-                            boxShadow: isBroadcasting
-                                ? [
-                                    const BoxShadow(
-                                      color: Color(0xFF00FF9D),
-                                      blurRadius: 6,
-                                      spreadRadius: 1,
+                        // Right Controls: Active Tag Chip + Watchlist Heart Button
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Heart Icon Button -> Opens Tag Input Bottomsheet
+                            Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                onTap: () {
+                                  debugPrint(
+                                      "Tag dialog tapped from radar view!");
+                                  _showBroadcastTagDialog();
+                                },
+                                customBorder: const CircleBorder(),
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0A0A26)
+                                        .withOpacity(0.85),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.orange.withOpacity(0.5),
+                                      width: 1.5,
                                     ),
-                                  ]
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          isBroadcasting
-                              ? "Broadcasting Active"
-                              : "Nearby Scanning",
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Poppins',
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-
-              // Right Controls: Active Tag Chip + Watchlist Heart Button
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Heart Icon Button -> Opens Tag Input Bottomsheet
-                  Material(
-                    color: Colors.transparent,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: () {
-                        debugPrint("Tag dialog tapped from radar view!");
-                        _showBroadcastTagDialog();
-                      },
-                      customBorder: const CircleBorder(),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0A0A26).withOpacity(0.85),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.orange.withOpacity(0.5),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.orange.withOpacity(0.2),
-                              blurRadius: 10,
-                              spreadRadius: 1,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.orange.withOpacity(0.2),
+                                        blurRadius: 10,
+                                        spreadRadius: 1,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.favorite_rounded,
+                                    color: Colors.orange,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.favorite_rounded,
-                          color: Colors.orange,
-                          size: 22,
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
-        ),
                 ],
               ),
             ),
@@ -2491,8 +2504,8 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                             height: 76,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: activeColor, width: 2.5),
+                              border:
+                                  Border.all(color: activeColor, width: 2.5),
                               boxShadow: [
                                 BoxShadow(
                                   color: activeColor
@@ -2629,13 +2642,15 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                       Builder(
                         builder: (ctx) {
                           List<String> userVibes = [];
-                          final rawVibes = details?['myVibe'] ?? details?['vibes'];
+                          final rawVibes =
+                              details?['myVibe'] ?? details?['vibes'];
                           if (rawVibes is List) {
                             userVibes = rawVibes
                                 .map((v) => v.toString().trim())
                                 .where((s) => s.isNotEmpty)
                                 .toList();
-                          } else if (rawVibes is String && rawVibes.trim().isNotEmpty) {
+                          } else if (rawVibes is String &&
+                              rawVibes.trim().isNotEmpty) {
                             userVibes = rawVibes
                                 .split(',')
                                 .map((v) => v.trim())
@@ -2652,10 +2667,12 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                               final displayedVibes = isExpandedVibes || !hasMore
                                   ? userVibes
                                   : userVibes.take(maxFixed).toList();
-                              final remainingCount = userVibes.length - maxFixed;
+                              final remainingCount =
+                                  userVibes.length - maxFixed;
 
                               return Padding(
-                                padding: const EdgeInsets.only(top: 8, bottom: 4),
+                                padding:
+                                    const EdgeInsets.only(top: 8, bottom: 4),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -2664,9 +2681,12 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                       runSpacing: 6,
                                       alignment: WrapAlignment.center,
                                       children: [
-                                        ...displayedVibes.map((vibe) => Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 10, vertical: 5),
+                                        ...displayedVibes.map((vibe) =>
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFA855F7)
                                                     .withOpacity(0.18),
@@ -2692,12 +2712,15 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                           GestureDetector(
                                             onTap: () {
                                               setVibeState(() {
-                                                isExpandedVibes = !isExpandedVibes;
+                                                isExpandedVibes =
+                                                    !isExpandedVibes;
                                               });
                                             },
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 10, vertical: 5),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 5),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFF00FF9D)
                                                     .withOpacity(0.15),
@@ -2856,8 +2879,8 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                                         final messenger =
                                             ScaffoldMessenger.of(context);
 
-                                        final res =
-                                            await PersonalChatService.replyToTag(
+                                        final res = await PersonalChatService
+                                            .replyToTag(
                                           targetUserId: user.id,
                                           replyText: replyText,
                                           broadcastTagText: activeTagMsg,
@@ -2957,11 +2980,11 @@ class _NearbyRadarViewState extends State<NearbyRadarView>
                             child: ElevatedButton.icon(
                               onPressed: () {
                                 Navigator.of(modalContext).pop();
-                                final myId = (AppVariables.get<
-                                                Map<String, dynamic>>(
-                                            'profile')?['_id'] ??
-                                        '')
-                                    .toString();
+                                final myId =
+                                    (AppVariables.get<Map<String, dynamic>>(
+                                                'profile')?['_id'] ??
+                                            '')
+                                        .toString();
                                 final pairList = [myId, user.id]..sort();
                                 final pairKey = pairList.join('_');
 

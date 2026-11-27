@@ -10,6 +10,7 @@ import 'package:chitchat/screens/filePreview.dart';
 import 'package:chitchat/screens/search.dart';
 import 'package:chitchat/screens/story.dart';
 import 'package:chitchat/screens/watchlist.dart';
+import 'package:chitchat/services/app_update_service.dart';
 import 'package:chitchat/services/chats.dart';
 import 'package:chitchat/services/story.dart';
 import 'package:chitchat/services/deferred_link_service.dart';
@@ -76,6 +77,7 @@ class _HomePageState extends State<HomePage> {
     // navigatorKey.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeferredLinkService.dispatchPendingDeepLink();
+      AppUpdateService.checkForFlexibleUpdate(context);
     });
     _loadMoreItems(invalidate: "true");
     _getMyStories();

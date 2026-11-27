@@ -176,6 +176,7 @@ class _CampusChatScreenState extends State<CampusChatScreen> {
   @override
   void initState() {
     super.initState();
+    FCMHandler.setCampusChatActive(true);
     _initializeUploadService();
 
     _chatController = ChatController(
@@ -709,6 +710,8 @@ class _CampusChatScreenState extends State<CampusChatScreen> {
 
   @override
   void dispose() {
+    FCMHandler.setCampusChatActive(false);
+
     timer?.cancel();
     timer = null;
     if (_mqttInitialized) {

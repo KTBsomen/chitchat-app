@@ -13,6 +13,7 @@ import 'package:chitchat/components/renderpost.dart';
 import 'package:chitchat/components/zoomableimagepopup.dart';
 import 'package:chitchat/constants/colors.dart';
 import 'package:chitchat/main.dart';
+import 'package:chitchat/screens/contact_support_screen.dart';
 import 'package:chitchat/screens/groupPrivet.dart';
 import 'package:chitchat/screens/recomandedgroups.dart';
 import 'package:chitchat/services/fileUploader.dart';
@@ -657,17 +658,28 @@ class _PrivetProfilePageState extends State<PrivetProfilePage>
                 );
               }
               if (value == 'contact') {
-                launchUrl(Uri.parse(AppVariables.get<String>('contactUrl') ??
-                    "https://chitzchat.com/#contact"));
+                Navigator.push(
+                  context,
+                  PageTransition(
+                    type: PageTransitionType.rightToLeft,
+                    child: const ContactSupportScreen(),
+                  ),
+                );
               }
               if (value == 'privacy') {
                 launchUrl(
                     Uri.parse("https://chitzchat.com/privacy-policy.html"));
               }
               if (value == 'delete_account') {
-                // _showDeleteAccountConfirmation(context);
-                launchUrl(Uri.parse("https://chitzchat.com/#contact"),
-                    mode: LaunchMode.externalApplication);
+                Navigator.push(
+                  context,
+                  PageTransition(
+                    type: PageTransitionType.rightToLeft,
+                    child: const ContactSupportScreen(
+                      initialSubject: 'Account Deletion Request',
+                    ),
+                  ),
+                );
               }
               if (value == 'blocked_users') {
                 _showBlockedUsersList(context);

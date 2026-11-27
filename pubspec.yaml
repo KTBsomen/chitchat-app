@@ -1,7 +1,7 @@
 name: chitchat
 description: "Social media for Gen Z"
 publish_to: "none"
-version: 2.0.0+19
+version: 2.0.0+21
 
 environment:
   sdk: ^3.5.4
@@ -70,6 +70,7 @@ dependencies:
   flutter_blue_plus: 2.3.12
   flutter_foreground_task: 11.0.1
   convert: 3.1.2
+  in_app_update: ^4.2.5
 
 dev_dependencies:
   flutter_test:

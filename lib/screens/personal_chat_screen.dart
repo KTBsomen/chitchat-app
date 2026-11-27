@@ -8,6 +8,7 @@ import 'package:chitchat/appstate/variables.dart';
 import 'package:chitchat/components/zoomableimagepopup.dart';
 import 'package:chitchat/constants/colors.dart';
 import 'package:chitchat/constants/theams.dart';
+import 'package:chitchat/services/fcm.dart';
 import 'package:chitchat/services/mqtt.dart';
 import 'package:chitchat/services/personal_chat_service.dart';
 import 'package:chitchat/services/posts.dart';
@@ -175,6 +176,7 @@ class _PersonalChatScreenState extends State<PersonalChatScreen> {
   @override
   void initState() {
     super.initState();
+    FCMHandler.setPersonalChatActive(true, pairKey: widget.pairKey);
     _initializeUploadService();
 
     final currentUserId = profileDetails?['_id'] ?? 'me';
@@ -974,6 +976,7 @@ class _PersonalChatScreenState extends State<PersonalChatScreen> {
 
   @override
   void dispose() {
+    FCMHandler.setPersonalChatActive(false);
     timer?.cancel();
     timer = null;
     if (_mqttInitialized) {
